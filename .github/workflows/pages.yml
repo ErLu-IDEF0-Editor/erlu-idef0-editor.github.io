@@ -1,0 +1,43 @@
+name: Organization homepage
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 11 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ErLu-IDEF0-Editor/erlu
+          ref: master
+          sparse-checkout: web/site
+          persist-credentials: false
+      - name: Keep editor links on the project site
+        run: sed -i 's|\./editor\.html|/erlu/editor.html|g' web/site/index.html web/site/site.js
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
